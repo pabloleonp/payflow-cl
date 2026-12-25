@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  sku         String      @unique
+  name        String
+  description String
+  category    String
+  priceClp    Int
+  stock       Int         @default(25)
+  badge       String?
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id            String               @id @default(cuid())
+  buyOrder      String               @unique // Max 26 chars (restricción real de Transbank Webpay Plus)
+  sessionId     String
+  customerName  String
+  customerEmail String
+  customerRut   String?
+  status        String               @default("CREATED")
+  // CREATED | PENDING_PAYMENT | AUTHORIZED | FAILED | ABORTED | EXPIRED | PARTIALLY_REFUNDED | REFUNDED
+  provider      String               @default("WEBPAY_PLUS")
+  // WEBPAY_PLUS | MERCADOPAGO_SIM
+  currency      String               @default("CLP")
+  subtotalClp   Int
+  taxClp        Int
+  totalClp      Int
+  refundedClp   Int                  @default(0)
+  version       Int                  @default(1)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  items         OrderItem[]
+  transactions  PaymentTransaction[]
+  events        OrderEvent[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  productId    String
+  sku          String
+  name         String
+  unitPriceClp Int
+  quantity     Int
+  lineTotalClp Int
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product      Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model PaymentTransaction {
+  id                 String    @id @default(cuid())
+  orderId            String
+  provider           String // WEBPAY_PLUS | MERCADOPAGO_SIM
+  mode               String    @default("SANDBOX") // SANDBOX | SIMULATED
+  externalToken      String?   @unique
+  paymentUrl         String?
+  status             String    @default("INITIATED")
+  // INITIATED | AUTHORIZED | REJECTED | ABORTED | REFUNDED | ERROR
+  amountClp          Int
+  authorizationCode  String?
+  responseCode       Int?
+  paymentTypeCode    String? // VD, VN, VC, SI, etc.
+  installmentsNumber Int?
+  cardLast4          String?
+  vci                String?
+  rawResponseJson    String?
+  committedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model IdempotencyRecord {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  method       String
+  path         String
+  requestHash  String
+  status       String   @default("IN_PROGRESS") // IN_PROGRESS | COMPLETED
+  statusCode   Int?
+  responseJson String?
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+}
+
+model WebhookEvent {
+  id             String    @id @default(cuid())
+  eventId        String    @unique
+  provider       String
+  eventType      String
+  orderId        String?
+  buyOrder       String?
+  signatureValid Boolean
+  status         String // PROCESSED | DUPLICATE | REJECTED_SIGNATURE | IGNORED_STATE | ERROR
+  payloadJson    String
+  errorMessage   String?
+  receivedAt     DateTime  @default(now())
+  processedAt    DateTime?
+
+  @@index([buyOrder])
+  @@index([receivedAt])
+}
+
+model OrderEvent {
+  id           String   @id @default(cuid())
+  orderId      String
+  fromStatus   String?
+  toStatus     String
+  actor        String // CUSTOMER | WEBPAY_CALLBACK | WEBHOOK | ADMIN | SYSTEM
+  reason       String
+  metadataJson String?
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
