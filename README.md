@@ -1,5 +1,6 @@
 # PayFlow CL — Integración de Pagos en Chile (Transbank Webpay Plus v1.2)
 
+[![CI — Typecheck, Vitest & Build](https://github.com/pabloleonp/payflow-cl/actions/workflows/ci.yml/badge.svg)](https://github.com/pabloleonp/payflow-cl/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-15_App_Router-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)

@@ -1,0 +1,47 @@
+name: CI — Typecheck, Vitest & Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  quality-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      DATABASE_URL: "file:./dev.db"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3001"
+      TBK_ENV: "integration"
+      TBK_BASE_URL: "https://webpay3gint.transbank.cl"
+      TBK_API_KEY_ID: "597055555532"
+      TBK_API_KEY_SECRET: "579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C"
+      WEBHOOK_SECRET: "whsec_payflow_cl_ci_secret"
+      CI: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Prisma & Seed SQLite database
+        run: npm run db:setup
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Unit & Integration Tests (Vitest)
+        run: npm run test
+
+      - name: Build Next.js production bundle
+        run: npm run build
